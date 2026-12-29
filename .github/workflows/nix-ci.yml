@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [integration, dissect, ez-tools, velociraptor, extra-forensics, bundle]
+        check: [integration, dissect, ez-tools, velociraptor, extra-forensics, forensic-expansion, plaso, bundle]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

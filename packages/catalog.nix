@@ -16,5 +16,20 @@
   pstrings = "Parallel strings extraction from large memory and disk images";
   vss-carver = "Recover Volume Shadow Snapshot catalogs and stores";
   linimagemounter = "Mount Linux forensic disk images with write-cache overlays";
+  memprocfs = "MemProcFS memory dump analysis, virtual filesystem and Python API";
+  plaso = "Plaso integrated super-timeline extraction and export";
+  yarp = "YARP Windows registry hive recovery and carving";
+  bmc-tools = "RDP bitmap cache parser";
+  bulk-extractor = "bulk_extractor raw image feature extraction";
+  evtxtract = "EVTXtract recovery of carved Windows event log records";
+  libvshadow-vss-carver = "Patched VSS mount tools for reconstructed catalog and store";
+  testdisk = "TestDisk partition recovery and PhotoRec file carving";
+  libbde = "BitLocker volume inspection and access";
+  python-cim = "Offline WMI repository parser and Python API";
+  libesedb = "Extensible Storage Engine database inspection and export";
+  sqlite = "SQLite interactive database shell";
+  wireshark = "Wireshark graphical and tshark command-line PCAP analysis";
+  hashdeep = "Recursive multi-hash evidence verification";
+  ripgrep = "Fast text and structured export search";
   uv = "uv and uvx project Python environment management";
 }

@@ -32,16 +32,20 @@ Initial platform: `x86_64-linux`. All listed tools are enabled by default.
 
 | Area | Tools | Typical artefacts |
 | --- | --- | --- |
-| Event logs | Hayabusa, Chainsaw, EvtxECmd | EVTX timelines and detection |
+| Event logs | Hayabusa, Chainsaw, EvtxECmd, EVTXtract | EVTX timelines and detection |
 | Windows artefacts | Dissect, Chainsaw | Prefetch, Amcache, Shimcache, SRUM, MFT, LNK, registry hives (coverage depends on the input and plugin) |
-| Registry | RegRipper, Hivex, RECmd, rla | Offline Windows registry hives |
+| Registry | RegRipper, Hivex, RECmd, rla, YARP | Offline Windows registry hives |
 | Eric Zimmerman tools | 17 .NET 10 CLI utilities | Windows artefact parsing and structured exports |
 | DFIR / VQL | Velociraptor | Local VQL, built-in artefacts, offline investigation |
-| Memory | Volatility 3 | Windows memory dumps |
-| Disk images | Sleuth Kit, libewf, LinImageMounter | Raw disk images, NTFS, E01; Linux filesystem mounting |
-| VSS | vss_carver | Reconstructed shadow snapshot catalogs and stores |
+| Memory | Volatility 3, MemProcFS | Windows memory dumps |
+| Disk images | Sleuth Kit, libewf, LinImageMounter, TestDisk, PhotoRec, libbde | Raw disk images, NTFS, E01; Linux filesystem mounting |
+| VSS | vss_carver, patched libvshadow | Reconstructed shadow snapshot catalogs and stores |
 | Strings | pstrings, bstrings | Strings in large memory and disk images |
-| Detection and analysis | YARA, DuckDB, jq | File signatures, local SQL, JSON |
+| Timeline | Plaso | Cross-artefact super-timelines and CSV/JSON export |
+| Artefact recovery | bulk_extractor, bmc-tools | Raw features and RDP bitmap cache |
+| WMI / ESE | python-cim, libesedb | WMI repository and Extensible Storage Engine databases |
+| Network | Wireshark, tshark | PCAP inspection |
+| Detection and analysis | YARA, DuckDB, SQLite, jq, ripgrep, hashdeep | File signatures, SQL, JSON, search, evidence hashes |
 | Scripting | Dissect Python, uv | Custom parsers and isolated analysis projects |
 
 Forenix pins the same Nixpkgs revision as Malnix initially. Hayabusa is packaged
@@ -93,6 +97,21 @@ programs.forenix = {
     pstrings.enable = true;
     vss-carver.enable = true;
     linimagemounter.enable = true;
+    memprocfs.enable = true;
+    plaso.enable = true;
+    yarp.enable = true;
+    bmc-tools.enable = true;
+    bulk-extractor.enable = true;
+    evtxtract.enable = true;
+    libvshadow-vss-carver.enable = true;
+    testdisk.enable = true;
+    libbde.enable = true;
+    python-cim.enable = true;
+    libesedb.enable = true;
+    sqlite.enable = true;
+    wireshark.enable = true;
+    hashdeep.enable = true;
+    ripgrep.enable = true;
   };
 };
 ~~~
@@ -218,10 +237,10 @@ configuration and authorization.
 - [vss_carver](https://github.com/mnrkbys/vss_carver): pinned upstream
   scripts, including `vss_catalog_sorter` and `vss_catalog_manipulator`.
   The isolated Python 3.13 environment uses official pinned pyewf and
-  pyvmdk wheels. The upstream patched libvshadow/vshadowmount required to
-  mount the **reconstructed** catalog and store is not included yet;
-  ordinary libvshadow does not replace that extension. The carving and
-  catalog manipulation tools themselves do not invoke vshadowmount.
+  pyvmdk wheels. The patched libvshadow fork is packaged separately as
+  `libvshadow-vss-carver`; its namespaced `vshadowmount-vss-carver`
+  command accepts the reconstructed catalog and store. Ordinary libvshadow
+  does not replace this extension.
 - [LinImageMounter](https://github.com/mnrkbys/linimagemounter): pinned
   Python script, with xmount 1.3.1 (FUSE 3), device-mapper, LVM, util-linux
   and Btrfs utilities on its private PATH. This tool targets Linux
@@ -247,6 +266,60 @@ For CLI startup, this example works without root:
 nix run github:JavelinXIX/forenix#linimagemounter -- --help
 ~~~
 
+## Expanded Windows forensic toolkit
+
+- [MemProcFS](https://github.com/ufrisk/MemProcFS) 5.19.8: official Linux
+  core libraries with a version-matched, locally rebuilt FUSE 3 frontend.
+  `memprocfs-python` exposes its Python API. Optional acquisition device
+  plugins, the Python updater and legacy OpenSSL 1.1 fallback libraries
+  are omitted. Prepare any necessary symbol files separately; no downloader
+  is automatically started.
+- [Plaso](https://github.com/log2timeline/plaso) 20261027: isolated Python
+  3.13 application with hash-pinned dependencies (including compatible
+  versions of dtfabric, acstore, dfdatetime, dfvfs and dfwinreg).
+  `log2timeline`, `psort`, `pinfo`, `psteal` and `image_export`
+  are available with and without the historical .py suffix.
+- [YARP](https://github.com/msuhanov/yarp) 1.0.33: registry carving and recovery
+  tools `yarp-print`, `yarp-timeline`, `yarp-carver` and
+  `yarp-memcarver` and isolated `yarp-python`. The optional
+  `yarp-mount` (llfuse/FUSE 2) is not included.
+- [EVTXtract](https://github.com/williballenthin/EVTXtract) 0.2.4:
+  recover fragmented event log records from raw images.
+- [python-cim](https://github.com/mandiant/flare-wmi): pinned offline WMI
+  parser, `cim-python`, `cim-timeline`, and non-GUI example commands.
+  The legacy PyQt UI and Windows-only WMIParser executable are not installed.
+- [libvshadow-vss_carver](https://github.com/mnrkbys/libvshadow-vss_carver):
+  pinned 2020 fork with bundled libyal dependencies from an official 2020
+  source distribution, adapted to FUSE 3. Commands are namespaced to avoid
+  collisions with stock libvshadow.
+- bmc-tools, bulk_extractor, TestDisk/PhotoRec, libbde, SQLite,
+  Wireshark/tshark, hashdeep and ripgrep use the pinned Nixpkgs packages;
+  libesedb uses a pinned upstream source release.
+
+~~~sh
+# Examples: supply evidence copies and a separate writable output directory.
+memprocfs -device memory.raw -mount /path/to/mount
+log2timeline --storage-file investigation.plaso ./evidence
+psort -o dynamic -w timeline.csv investigation.plaso
+yarp-print --help
+yarp-carver --help
+bmc-tools --help
+bulk_extractor -o feature-results evidence.dd
+evtxtract evidence.dd
+vshadowmount-vss-carver -c catalog.bin -s store.bin volume.dd /path/to/mount
+cim-timeline /path/to/Repository
+esedbinfo WebCacheV01.dat
+bdeinfo encrypted-volume.dd
+tshark -r capture.pcap
+~~~
+
+The FUSE 3 mount ports are compile/startup checked; privileged mounting,
+real memory parsing and end-to-end reconstructed VSS recovery need testing in
+a dedicated analysis VM. TestDisk can modify media; use verified read-only
+copies, and direct recovery output to a separate filesystem. Wireshark is
+installed for offline PCAP inspection, without automatically enabling
+packet capture capabilities.
+
 ## Evidence handling
 
 Forenix is an analysis tool collection, not a forensic write blocker, data
@@ -265,6 +338,8 @@ nix build .#checks.x86_64-linux.dissect
 nix build .#checks.x86_64-linux.ez-tools
 nix build .#checks.x86_64-linux.velociraptor
 nix build .#checks.x86_64-linux.extra-forensics
+nix build .#checks.x86_64-linux.forensic-expansion
+nix build .#checks.x86_64-linux.plaso
 nix build .#checks.x86_64-linux.bundle
 nix eval --impure --json --file checks/home-manager.nix
 ~~~
@@ -278,5 +353,8 @@ Velociraptor VQL query, along with ASCII/UTF-16LE pstrings extraction and
 VSS/LinImageMounter CLI and xmount plugin checks. The latter do not exercise
 privileged mounting or recover real VSS snapshots.
 
-Forenix does not yet include MemProcFS, Autopsy, Plaso or a graphical case manager. Full artefact-level validation
-against representative Windows images and memory dumps remains future work.
+The expanded checks exercise Python parser imports, FUSE 3 frontend linkage,
+CLI startup, bulk feature extraction, SQLite queries, SHA-256 verification,
+and Plaso Bodyfile extraction through CSV export. They do not mount actual
+evidence or verify every parser against real Windows evidence.
+Forenix does not yet include Autopsy or a graphical case manager.
