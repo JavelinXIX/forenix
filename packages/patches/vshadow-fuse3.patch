@@ -1,0 +1,180 @@
+--- a/vshadowtools/mount_fuse.h
++++ b/vshadowtools/mount_fuse.h
+@@ -26,7 +26,7 @@
+ #include <types.h>
+ 
+ #if defined( HAVE_LIBFUSE ) || defined( HAVE_LIBOSXFUSE )
+-#define FUSE_USE_VERSION	26
++#define FUSE_USE_VERSION	30
+ 
+ #if defined( HAVE_LIBFUSE )
+ #include <fuse.h>
+@@ -89,7 +89,8 @@
+      void *buffer,
+      fuse_fill_dir_t filler,
+      off_t offset,
+-     struct fuse_file_info *file_info );
++     struct fuse_file_info *file_info,
++     enum fuse_readdir_flags flags );
+ 
+ int mount_fuse_releasedir(
+      const char *path,
+@@ -97,7 +98,8 @@
+ 
+ int mount_fuse_getattr(
+      const char *path,
+-     struct stat *stat_info );
++     struct stat *stat_info,
++     struct fuse_file_info *file_info );
+ 
+ void mount_fuse_destroy(
+       void *private_data );
+--- a/vshadowtools/mount_fuse.c
++++ b/vshadowtools/mount_fuse.c
+@@ -259,6 +259,7 @@
+ 	     buffer,
+ 	     name,
+ 	     stat_info,
++	     0,
+ 	     0 ) == 1 )
+ 	{
+ 		libcerror_error_set(
+@@ -660,7 +661,8 @@
+      void *buffer,
+      fuse_fill_dir_t filler,
+      off_t offset VSHADOWTOOLS_ATTRIBUTE_UNUSED,
+-     struct fuse_file_info *file_info VSHADOWTOOLS_ATTRIBUTE_UNUSED )
++     struct fuse_file_info *file_info VSHADOWTOOLS_ATTRIBUTE_UNUSED,
++     enum fuse_readdir_flags flags VSHADOWTOOLS_ATTRIBUTE_UNUSED )
+ {
+ 	struct stat *stat_info                = NULL;
+ 	libcerror_error_t *error              = NULL;
+@@ -1046,7 +1048,8 @@
+  */
+ int mount_fuse_getattr(
+      const char *path,
+-     struct stat *stat_info )
++     struct stat *stat_info,
++     struct fuse_file_info *file_info VSHADOWTOOLS_ATTRIBUTE_UNUSED )
+ {
+ 	libcerror_error_t *error       = NULL;
+ 	mount_file_entry_t *file_entry = NULL;
+--- a/vshadowtools/vshadowmount.c
++++ b/vshadowtools/vshadowmount.c
+@@ -152,7 +152,8 @@
+ 	struct fuse_operations vshadowmount_fuse_operations;
+ 
+ 	struct fuse_args vshadowmount_fuse_arguments = FUSE_ARGS_INIT(0, NULL);
+-	struct fuse_chan *vshadowmount_fuse_channel  = NULL;
++	int vshadowmount_fuse_mounted = 0;
++	int vshadowmount_fuse_signals = 0;
+ 	struct fuse *vshadowmount_fuse_handle        = NULL;
+ 
+ #elif defined( HAVE_LIBDOKAN )
+@@ -362,20 +363,12 @@
+ 		goto on_error;
+ 	}
+ #if defined( HAVE_LIBFUSE ) || defined( HAVE_LIBOSXFUSE )
++	if( fuse_opt_add_arg( &vshadowmount_fuse_arguments, "vshadowmount" ) != 0 )
++	{
++		goto on_error;
++	}
+ 	if( option_extended_options != NULL )
+ 	{
+-		/* This argument is required but ignored
+-		 */
+-		if( fuse_opt_add_arg(
+-		     &vshadowmount_fuse_arguments,
+-		     "" ) != 0 )
+-		{
+-			fprintf(
+-			 stderr,
+-			 "Unable add fuse arguments.\n" );
+-
+-			goto on_error;
+-		}
+ 		if( fuse_opt_add_arg(
+ 		     &vshadowmount_fuse_arguments,
+ 		     "-o" ) != 0 )
+@@ -417,33 +410,26 @@
+ 	vshadowmount_fuse_operations.getattr    = &mount_fuse_getattr;
+ 	vshadowmount_fuse_operations.destroy    = &mount_fuse_destroy;
+ 
+-	vshadowmount_fuse_channel = fuse_mount(
+-	                             mount_point,
+-	                             &vshadowmount_fuse_arguments );
+-
+-	if( vshadowmount_fuse_channel == NULL )
+-	{
+-		fprintf(
+-		 stderr,
+-		 "Unable to create fuse channel.\n" );
+-
+-		goto on_error;
+-	}
+ 	vshadowmount_fuse_handle = fuse_new(
+-	                            vshadowmount_fuse_channel,
+ 	                            &vshadowmount_fuse_arguments,
+ 	                            &vshadowmount_fuse_operations,
+ 	                            sizeof( struct fuse_operations ),
+ 	                            vshadowmount_mount_handle );
+-
+ 	if( vshadowmount_fuse_handle == NULL )
+ 	{
+-		fprintf(
+-		 stderr,
+-		 "Unable to create fuse handle.\n" );
+-
+-		goto on_error;
+-	}
++		goto on_error;
++	}
++	if( fuse_mount( vshadowmount_fuse_handle, mount_point ) != 0 )
++	{
++		goto on_error;
++	}
++	vshadowmount_fuse_mounted = 1;
++	if( fuse_set_signal_handlers( fuse_get_session( vshadowmount_fuse_handle ) ) != 0 )
++	{
++		goto on_error;
++	}
++	vshadowmount_fuse_signals = 1;
++
+ 	if( verbose == 0 )
+ 	{
+ 		if( fuse_daemonize(
+@@ -467,6 +453,8 @@
+ 
+ 		goto on_error;
+ 	}
++	fuse_remove_signal_handlers( fuse_get_session( vshadowmount_fuse_handle ) );
++	fuse_unmount( vshadowmount_fuse_handle );
+ 	fuse_destroy(
+ 	 vshadowmount_fuse_handle );
+ 
+@@ -645,6 +633,14 @@
+ #if defined( HAVE_LIBFUSE ) || defined( HAVE_LIBOSXFUSE )
+ 	if( vshadowmount_fuse_handle != NULL )
+ 	{
++		if( vshadowmount_fuse_signals )
++		{
++			fuse_remove_signal_handlers( fuse_get_session( vshadowmount_fuse_handle ) );
++		}
++		if( vshadowmount_fuse_mounted )
++		{
++			fuse_unmount( vshadowmount_fuse_handle );
++		}
+ 		fuse_destroy(
+ 		 vshadowmount_fuse_handle );
+ 	}
+--- a/m4/libfuse.m4
++++ b/m4/libfuse.m4
+@@ -24,7 +24,7 @@
+       [test "x$cross_compiling" != "xyes" && test "x$PKGCONFIG" != "x"],
+       [PKG_CHECK_MODULES(
+         [fuse],
+-        [fuse >= 2.6],
++        [fuse3 >= 3.0],
+         [ac_cv_libfuse=libfuse],
+         [ac_cv_libfuse=no])
+       ])
