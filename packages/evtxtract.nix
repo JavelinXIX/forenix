@@ -29,6 +29,7 @@ pkgs.stdenvNoCC.mkDerivation {
     runHook preInstall
     mkdir -p "$out/share/evtxtract" "$out/bin"
     cp -r evtxtract "$out/share/evtxtract/"
+    install -m644 LICENSE.TXT "$out/share/evtxtract/LICENSE"
     # Invoke the upstream console entry point, preserving its exit status.
     cat > "$out/share/evtxtract/main.py" <<'PY'
 from evtxtract.main import main

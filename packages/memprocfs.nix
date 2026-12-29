@@ -18,6 +18,9 @@ pkgs.stdenv.mkDerivation {
   nativeBuildInputs = [ pkgs.pkg-config pkgs.autoPatchelfHook pkgs.makeWrapper ];
   buildInputs = [ pkgs.fuse3 pkgs.libusb1 pkgs.openssl pkgs.stdenv.cc.cc.lib ];
   enableParallelBuilding = true;
+  # The prebuilt LeechCore library uses libusb; expose it to the frontend
+  # linker's transitive dependency search before autoPatchelf runs.
+  env.NIX_LDFLAGS = "-rpath-link ${pkgs.lib.getLib pkgs.libusb1}/lib";
   buildPhase = ''
     runHook preBuild
     mkdir -p release files
