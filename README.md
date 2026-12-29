@@ -116,6 +116,11 @@ Dissect's available plugins depend on the supplied target. Use
 The `forenix-python` command gives custom scripts access to Dissect and
 python-registry without overriding your system Python.
 
+Volatility 3 uses the Volatility Software License (non-free in Nixpkgs). Forenix
+allows that specific package in its own pinned package set; this does not
+change system-wide unfree-package policy. Review the upstream license for your
+use case, or set `programs.forenix.tools.volatility3.enable = false`.
+
 For memory images, Volatility may need matching symbol tables. The Nixpkgs
 wrapper stores symbols and caches under the user's XDG data/cache directories.
 Prepare required symbols in advance for offline investigations.
