@@ -40,6 +40,8 @@
         in {
           integration = import ./checks/integration.nix { inherit pkgs tools; };
           dissect = import ./checks/dissect.nix { inherit pkgs tools; };
+          ez-tools = import ./checks/ez-tools.nix { inherit pkgs tools; };
+          velociraptor = import ./checks/velociraptor.nix { inherit pkgs tools; };
           bundle = self.packages.${system}.default;
         }
       );
