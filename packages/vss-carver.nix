@@ -37,7 +37,9 @@ let
     sha256 = "9f6b476fa265cdbd361661a7a2a47a72b7aba4a00b051790782ef5310fd1d03e";
     module = "pyvmdk";
   };
-  env = python.withPackages (_: [ pyewf pyvmdk ]);
+  # Both wheels ship a top-level _build.py helper which collides in
+  # python.withPackages. Keep the two site-packages trees separate.
+  modulePath = "${pyewf}/${python.sitePackages}:${pyvmdk}/${python.sitePackages}";
 in
 pkgs.runCommand "vss-carver-20200312" {
   nativeBuildInputs = [ pkgs.makeWrapper ];
@@ -55,7 +57,9 @@ pkgs.runCommand "vss-carver-20200312" {
   install -m644 ${vss-catalog-manipulator} "$out/share/vss-carver/vss_catalog_manipulator.py"
   install -m644 ${vss-catalog-sorter} "$out/share/vss-carver/vss_catalog_sorter.py"
   for tool in vss_carver vss_catalog_manipulator vss_catalog_sorter; do
-    makeWrapper ${env}/bin/python3 "$out/bin/$tool" --add-flags "$out/share/vss-carver/$tool.py"
+    makeWrapper ${python}/bin/python3 "$out/bin/$tool" \
+      --set PYTHONPATH "${modulePath}" --set PYTHONNOUSERSITE 1 \
+      --add-flags "$out/share/vss-carver/$tool.py"
     ln -s "$tool" "$out/bin/$tool.py"
   done
 ''
