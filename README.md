@@ -1,10 +1,30 @@
-# Forenix
+<h1 align="center"><img src="assets/logo.png" width="320" alt="Forenix"></h1>
 
 A declarative Windows digital forensics environment powered by Nix and Home Manager.
 A companion project to [Malnix](https://github.com/JavelinXIX/malnix), focused on
 offline incident investigation rather than malware execution.
 
 [![Nix CI](https://github.com/JavelinXIX/forenix/actions/workflows/nix-ci.yml/badge.svg)](https://github.com/JavelinXIX/forenix/actions/workflows/nix-ci.yml)
+
+## Wallpaper
+
+![Forenix desktop wallpaper — Trace. Reconstruct. Understand.](assets/wallpaper.png)
+
+The wallpaper is installed to `$XDG_DATA_HOME/forenix/wallpaper.png` by
+the Home Manager module. To apply it automatically at Xfce login, set:
+
+~~~nix
+programs.forenix = {
+  enable = true;
+  wallpaper.enable = true;
+  wallpaper.xfce.enable = true;
+};
+~~~
+
+Automatic application is opt-in so profiles that also use Malnix do not
+have competing wallpaper autostart entries. Choose only one project's
+automatic wallpaper setting. You can disable the installed image with
+`programs.forenix.wallpaper.enable = false`.
 
 ## Tools
 
