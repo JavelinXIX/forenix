@@ -1,0 +1,87 @@
+{
+  "AmcacheParser": {
+    "version": "2026.11.0",
+    "sha256": "4ef9cbc349f86d9e7931bf009d9095f9fc369b00acdc87b5b8df32133fd79c8f",
+    "main": "AmcacheParser.dll"
+  },
+  "AppCompatCacheParser": {
+    "version": "2026.11.0",
+    "sha256": "edd05745d3cb42d628a90ed6c04e2cfdf60df4fbf4ed749c07e6dc7039e647e1",
+    "main": "AppCompatCacheParser.dll"
+  },
+  "bstrings": {
+    "version": "2026.10.1",
+    "sha256": "001ef4030a223e74a6927459084079050f978baa1a97199c288047b93d225c77",
+    "main": "bstrings.dll"
+  },
+  "EvtxECmd": {
+    "version": "2026.12.0",
+    "sha256": "8ca41f80c3eefe6170777a2f101c61825514abeb1786d295d5787d51dabfb8fa",
+    "main": "EvtxeCmd/EvtxECmd.dll"
+  },
+  "JLECmd": {
+    "version": "2026.11.0",
+    "sha256": "cb36bda2bb2a254b2b886c4a31dfa481fec20ae41a68a5744a9522dedaef54cd",
+    "main": "JLECmd.dll"
+  },
+  "LECmd": {
+    "version": "2026.11.1",
+    "sha256": "78bf86bfbf0b6b995c9af703b5a3ecb9ec14b65a1748d9ba69225da3014cf477",
+    "main": "LECmd.dll"
+  },
+  "MFTECmd": {
+    "version": "2026.11.1",
+    "sha256": "71449ed16c9c5c048a64f77f53535056fdfa660077be34b1305cce0c58a278c7",
+    "main": "MFTECmd.dll"
+  },
+  "PECmd": {
+    "version": "2026.11.0",
+    "sha256": "d5a7c0bfb45c854076829bbb11ad73eb68cf977328ffad64b833aeacdcec50ea",
+    "main": "PECmd.dll"
+  },
+  "RBCmd": {
+    "version": "2026.11.0",
+    "sha256": "556acae3b192bddc4b320245112d3fa1c06492e6e9b23d1391b80347bf26bac5",
+    "main": "RBCmd.dll"
+  },
+  "RecentFileCacheParser": {
+    "version": "2026.11.0",
+    "sha256": "cf21246d966852d6b4f168612c964540f07972d9f8781341c830087ef727ed95",
+    "main": "RecentFileCacheParser.dll"
+  },
+  "RECmd": {
+    "version": "2026.11.0",
+    "sha256": "415d9aa9256d57ac5fa227e4e36f9f71fc674f7fbfadc5ce42c896bbd9c2d631",
+    "main": "RECmd/RECmd.dll"
+  },
+  "rla": {
+    "version": "2026.10.1",
+    "sha256": "d809a2cf3054e503d84cbfb2659743f8364292dd07b7ddd4e296bd4a32efa0aa",
+    "main": "rla.dll"
+  },
+  "SBECmd": {
+    "version": "2026.11.0",
+    "sha256": "b673a601601bb2d39579b104eccaa777b32e7c45f6d4f08aaf76137789b60df2",
+    "main": "SBECmd.dll"
+  },
+  "SQLECmd": {
+    "version": "2026.11.0",
+    "sha256": "5268c883fdc98aefb461792607893280f17960ca6d07d6c229fb52f5f2534b1a",
+    "main": "SQLECmd/SQLECmd.dll"
+  },
+  "SrumECmd": {
+    "version": "2026.11.0",
+    "sha256": "6ff9bbd99b29933eb37e06b6a74edd7f68cf4a8df49656d4c62792daed808d02",
+    "main": "SrumECmd.dll"
+  },
+  "SumECmd": {
+    "version": "2026.11.0",
+    "sha256": "79086d11e9bb255b7ffe2797cd1a5910ab819dc2d6f3a192cb835bd315eb37ee",
+    "main": "SumECmd.dll"
+  },
+  "WxTCmd": {
+    "version": "2026.11.0",
+    "sha256": "99084980339677b2dd393ea818c1d1eaf62cc8490fd423406e187fab2df5d124",
+    "main": "WxTCmd.dll"
+  }
+}

@@ -10,5 +10,8 @@
   yara = "YARA pattern matching";
   duckdb = "DuckDB local SQL analysis";
   jq = "jq JSON processing";
+  dotnet-runtime = ".NET 10 runtime for cross-platform forensic CLI tools";
+  ez-tools = "Eric Zimmerman .NET 10 forensic tool suite";
+  velociraptor = "Velociraptor local VQL and forensic artefact analysis";
   uv = "uv and uvx project Python environment management";
 }
