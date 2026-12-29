@@ -164,7 +164,8 @@ Disable that option if another .NET SDK already provides the dotnet command.
 
 The packaged Maps, batch definitions and plugins are read-only in the Nix
 store. Instead of using `--sync` on the packaged tools, keep custom maps and
-batch files outside the store or deliberately update the archive pins.
+batch files outside the store or deliberately update the archive pins. SQLECmd automatically uses a unique
+writable temporary directory unless you pass your own `--temp` directory.
 
 Hivex remains available for direct, low-level reading of registry hives
 (e.g. `hivexsh SOFTWARE`); RECmd and RegRipper provide higher-level parsing.
@@ -210,7 +211,8 @@ The CI evaluates the actual Home Manager module, builds the tools and exercises
 CLI startup, rule availability, Dissect imports, YARA matching, and non-mutating
 Sleuth Kit analysis of a generated NTFS image with an integrity check,
 all EZ tool CLI startup checks, actual MFTECmd parsing of a generated NTFS
-MFT, and a local Velociraptor VQL query.
+MFT, a real SQLECmd map query against a generated SQLite database, and a local
+Velociraptor VQL query.
 
 Forenix does not yet include MemProcFS, Autopsy, Plaso or a graphical case manager. Full artefact-level validation
 against representative Windows images and memory dumps remains future work.

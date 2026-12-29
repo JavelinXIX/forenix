@@ -3,6 +3,24 @@
 let
   inherit (pkgs) lib;
   sources = builtins.fromJSON (builtins.readFile ./ez-tools-lock.json);
+  # SQLECmd copies evidence databases to a temporary directory before opening
+  # them. The upstream default is next to its DLL, which is immutable in Nix.
+  sqlLauncher = pkgs.writeShellScript "forenix-sqlecmd-launcher" ''
+    set -euo pipefail
+    dll="$1"
+    shift
+    for arg in "$@"; do
+      case "$arg" in
+        --temp|--temp=*|--help|-h|-\?|--version|--sync)
+          exec ${runtime}/bin/dotnet "$dll" "$@"
+          ;;
+      esac
+    done
+    temp_dir=$(${pkgs.coreutils}/bin/mktemp -d)
+    trap '${pkgs.coreutils}/bin/rm -rf -- "$temp_dir"' EXIT
+    ${runtime}/bin/dotnet "$dll" "$@" --temp "$temp_dir"
+  '';
+
   mkTool = tool: release: pkgs.stdenvNoCC.mkDerivation {
     pname = lib.toLower tool;
     inherit (release) version;
@@ -24,7 +42,7 @@ let
       dll="$out/libexec/ez-tools/${tool}/${release.main}"
       test -f "$dll"
       test -f "''${dll%.dll}.runtimeconfig.json"
-      makeWrapper ${runtime}/bin/dotnet "$out/bin/${tool}" \
+      makeWrapper ${if tool == "SQLECmd" then sqlLauncher else "${runtime}/bin/dotnet"} "$out/bin/${tool}" \
         --add-flags "$dll" \
         --set DOTNET_CLI_TELEMETRY_OPTOUT 1
       runHook postInstall
