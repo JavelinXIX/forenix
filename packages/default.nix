@@ -11,6 +11,9 @@ let
     dotnet-runtime = runtime;
     ez-tools = import ./ez-tools.nix { inherit pkgs runtime; };
     velociraptor = import ./velociraptor.nix { inherit pkgs; };
+    pstrings = import ./pstrings.nix { inherit pkgs; };
+    vss-carver = import ./vss-carver.nix { inherit pkgs; };
+    linimagemounter = import ./linimagemounter.nix { inherit pkgs; };
   };
 in
 assert builtins.attrNames tools == builtins.attrNames catalog;

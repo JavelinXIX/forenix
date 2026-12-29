@@ -13,5 +13,8 @@
   dotnet-runtime = ".NET 10 runtime for cross-platform forensic CLI tools";
   ez-tools = "Eric Zimmerman .NET 10 forensic tool suite";
   velociraptor = "Velociraptor local VQL and forensic artefact analysis";
+  pstrings = "Parallel strings extraction from large memory and disk images";
+  vss-carver = "Recover Volume Shadow Snapshot catalogs and stores";
+  linimagemounter = "Mount Linux forensic disk images with write-cache overlays";
   uv = "uv and uvx project Python environment management";
 }

@@ -18,7 +18,9 @@ Initial platform: `x86_64-linux`. All listed tools are enabled by default.
 | Eric Zimmerman tools | 17 .NET 10 CLI utilities | Windows artefact parsing and structured exports |
 | DFIR / VQL | Velociraptor | Local VQL, built-in artefacts, offline investigation |
 | Memory | Volatility 3 | Windows memory dumps |
-| Disk images | Sleuth Kit, libewf | Raw disk images, NTFS and E01 images |
+| Disk images | Sleuth Kit, libewf, LinImageMounter | Raw disk images, NTFS, E01; Linux filesystem mounting |
+| VSS | vss_carver | Reconstructed shadow snapshot catalogs and stores |
+| Strings | pstrings, bstrings | Strings in large memory and disk images |
 | Detection and analysis | YARA, DuckDB, jq | File signatures, local SQL, JSON |
 | Scripting | Dissect Python, uv | Custom parsers and isolated analysis projects |
 
@@ -68,6 +70,9 @@ programs.forenix = {
     dotnet-runtime.enable = true;
     ez-tools.enable = true;
     velociraptor.enable = true;
+    pstrings.enable = true;
+    vss-carver.enable = true;
+    linimagemounter.enable = true;
   };
 };
 ~~~
@@ -186,6 +191,42 @@ Use the CLI for VQL development, supported file-based evidence analysis
 and offline collection workflows. Client/server deployments require separate
 configuration and authorization.
 
+## Additional forensic analysis tools
+
+- [pstrings](https://github.com/herosi/pstrings) 0.1.46: the upstream
+  Linux x86-64 release, SHA-256 pinned; parallel ASCII/Unicode extraction.
+- [vss_carver](https://github.com/mnrkbys/vss_carver): pinned upstream
+  scripts, including `vss_catalog_sorter` and `vss_catalog_manipulator`.
+  The isolated Python 3.13 environment uses official pinned pyewf and
+  pyvmdk wheels. The upstream patched libvshadow/vshadowmount required to
+  mount the **reconstructed** catalog and store is not included yet;
+  ordinary libvshadow does not replace that extension. The carving and
+  catalog manipulation tools themselves do not invoke vshadowmount.
+- [LinImageMounter](https://github.com/mnrkbys/linimagemounter): pinned
+  Python script, with xmount 1.3.1 (FUSE 3), device-mapper, LVM, util-linux
+  and Btrfs utilities on its private PATH. This tool targets Linux
+  filesystems; it is not a general Windows image mounter. The wrapper
+  uses fusermount3 in place of fusermount.
+
+~~~sh
+pstrings -s -o strings.txt memory.raw
+vss_carver --help
+vss_catalog_sorter --help
+vss_catalog_manipulator --help
+linimagemounter --help
+~~~
+
+LinImageMounter requires root, kernel FUSE, loop and device-mapper support
+for actual mounting. Use only within a dedicated analysis VM on verified
+copies. The tool uses a COW overlay and defaults to read-only filesystem
+mounts, but may change host mount/LVM state. Use `--noload` for applicable
+filesystems to avoid journal replay. Do not give it automatic privileges.
+For CLI startup, this example works without root:
+
+~~~sh
+nix run github:JavelinXIX/forenix#linimagemounter -- --help
+~~~
+
 ## Evidence handling
 
 Forenix is an analysis tool collection, not a forensic write blocker, data
@@ -203,6 +244,7 @@ nix build .#checks.x86_64-linux.integration
 nix build .#checks.x86_64-linux.dissect
 nix build .#checks.x86_64-linux.ez-tools
 nix build .#checks.x86_64-linux.velociraptor
+nix build .#checks.x86_64-linux.extra-forensics
 nix build .#checks.x86_64-linux.bundle
 nix eval --impure --json --file checks/home-manager.nix
 ~~~
@@ -212,7 +254,9 @@ CLI startup, rule availability, Dissect imports, YARA matching, and non-mutating
 Sleuth Kit analysis of a generated NTFS image with an integrity check,
 all EZ tool CLI startup checks, actual MFTECmd parsing of a generated NTFS
 MFT, a real SQLECmd map query against a generated SQLite database, and a local
-Velociraptor VQL query.
+Velociraptor VQL query, along with ASCII/UTF-16LE pstrings extraction and
+VSS/LinImageMounter CLI and xmount plugin checks. The latter do not exercise
+privileged mounting or recover real VSS snapshots.
 
 Forenix does not yet include MemProcFS, Autopsy, Plaso or a graphical case manager. Full artefact-level validation
 against representative Windows images and memory dumps remains future work.
