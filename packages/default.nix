@@ -5,7 +5,8 @@ let
   runtime = pkgs.dotnetCorePackages.runtime_10_0-bin;
   tools = {
     inherit (pkgs) regripper hivex volatility3 sleuthkit libewf yara duckdb jq uv;
-    inherit (pkgs) bmc-tools testdisk libbde hashdeep ripgrep wireshark;
+    inherit (pkgs) bmc-tools testdisk libbde hashdeep ripgrep wireshark vscode imhex;
+    trivium = import ./trivium.nix { inherit pkgs; };
     bulk-extractor = pkgs.bulk_extractor;
     sqlite = pkgs.sqlite-interactive;
     memprocfs = import ./memprocfs.nix { inherit pkgs; };
