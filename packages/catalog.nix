@@ -31,5 +31,8 @@
   wireshark = "Wireshark graphical and tshark command-line PCAP analysis";
   hashdeep = "Recursive multi-hash evidence verification";
   ripgrep = "Fast text and structured export search";
+  vscode = "Microsoft Visual Studio Code for editing analysis scripts and structured files";
+  imhex = "ImHex binary editor and pattern-based structural analysis";
+  trivium = "Trivium incident-response CSV/JSON log viewer and automation CLI";
   uv = "uv and uvx project Python environment management";
 }

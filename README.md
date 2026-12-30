@@ -47,6 +47,7 @@ Initial platform: `x86_64-linux`. All listed tools are enabled by default.
 | Network | Wireshark, tshark | PCAP inspection |
 | Detection and analysis | YARA, DuckDB, SQLite, jq, ripgrep, hashdeep | File signatures, SQL, JSON, search, evidence hashes |
 | Scripting | Dissect Python, uv | Custom parsers and isolated analysis projects |
+| Editors and visual triage | VS Code, ImHex, Trivium | Scripts, binary structure analysis and CSV/JSON review |
 
 Forenix pins the same Nixpkgs revision as Malnix initially. Hayabusa is packaged
 from the pinned Yamato Security release (not the unrelated Nixpkgs package).
@@ -112,6 +113,9 @@ programs.forenix = {
     wireshark.enable = true;
     hashdeep.enable = true;
     ripgrep.enable = true;
+    vscode.enable = true;
+    imhex.enable = true;
+    trivium.enable = true;
   };
 };
 ~~~
@@ -167,10 +171,10 @@ Dissect's available plugins depend on the supplied target. Use
 The `forenix-python` command gives custom scripts access to Dissect and
 python-registry without overriding your system Python.
 
-Volatility 3 uses the Volatility Software License (non-free in Nixpkgs). Forenix
-allows that specific package in its own pinned package set; this does not
-change system-wide unfree-package policy. Review the upstream license for your
-use case, or set `programs.forenix.tools.volatility3.enable = false`.
+Volatility 3 and Microsoft VS Code are marked non-free in Nixpkgs. Forenix
+allows only those explicitly selected packages in its own pinned package set;
+this does not change system-wide unfree-package policy. Review their upstream
+licenses for your use case, or disable either through `programs.forenix.tools`.
 
 For memory images, Volatility may need matching symbol tables. The Nixpkgs
 wrapper stores symbols and caches under the user's XDG data/cache directories.
@@ -320,6 +324,37 @@ copies, and direct recovery output to a separate filesystem. Wireshark is
 installed for offline PCAP inspection, without automatically enabling
 packet capture capabilities.
 
+## Editors and visual triage
+
+- **Visual Studio Code** (`code`): Microsoft's pinned Nixpkgs distribution,
+  for editing scripts and reviewing structured text. Extensions and user
+  preferences are not installed or overwritten; configure them as appropriate.
+- **ImHex** (`imhex`): visual hex editing, byte inspection and pattern-based
+  binary analysis. The version-matched pattern collection uses the pinned
+  Nixpkgs package. Work on read-only evidence copies.
+- **[Trivium](https://github.com/sumeshi/trivium)** 0.8.0 (`trivium` or
+  `trivium-desktop`): desktop incident-response viewer for CSV, JSON and
+  JSONL, with filters, annotations, timelines and IOC review. The official
+  Debian release and matching standalone `trivium-cli` archive are verified
+  by SHA-256. The GUI uses GTK 3 and WebKitGTK 4.1 without AppImage/FUSE.
+  Trivium does not modify source files when importing, but its local projects
+  and exports contain evidence data.
+  The CLI supports JSONL requests over stdin and stdout. See the upstream
+  [CLI reference](https://github.com/sumeshi/trivium/blob/0.8.0/CLI.md).
+
+~~~sh
+code ./analysis
+imhex
+trivium
+# Separate workspace for script-driven triage:
+printf '%s\n' '{"id":1,"method":"hello","params":{}}' | trivium-cli --workspace ./investigation
+~~~
+
+No extensions, automatic network access settings, or desktop services are
+configured by Forenix. Disable duplicate editors in Forenix if your existing
+Home Manager profile already provides them. For sensitive investigations,
+use a network-isolated VM and review application telemetry and update settings.
+
 ## Evidence handling
 
 Forenix is an analysis tool collection, not a forensic write blocker, data
@@ -340,6 +375,7 @@ nix build .#checks.x86_64-linux.velociraptor
 nix build .#checks.x86_64-linux.extra-forensics
 nix build .#checks.x86_64-linux.forensic-expansion
 nix build .#checks.x86_64-linux.plaso
+nix build .#checks.x86_64-linux.editors
 nix build .#checks.x86_64-linux.bundle
 nix eval --impure --json --file checks/home-manager.nix
 ~~~
@@ -357,4 +393,7 @@ The expanded checks exercise Python parser imports, FUSE 3 frontend linkage,
 CLI startup, bulk feature extraction, SQLite queries, SHA-256 verification,
 and Plaso Bodyfile extraction through CSV export. They do not mount actual
 evidence or verify every parser against real Windows evidence.
+The editor check verifies VS Code CLI startup, packaged ImHex/Trivium GUI
+entry points, and actual Trivium CLI CSV import, query and export with a source
+integrity check. Interactive GUI functionality requires a desktop session.
 Forenix does not yet include Autopsy or a graphical case manager.

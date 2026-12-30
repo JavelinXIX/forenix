@@ -8,11 +8,10 @@
       systems = [ "x86_64-linux" ];
       forSystems = nixpkgs.lib.genAttrs systems;
       catalog = import ./packages/catalog.nix;
-      # Volatility uses the Volatility Software License, marked non-free by Nixpkgs.
-      # Allow only that explicitly selected package in Forenix, not other unfree software.
+      # Allow only the explicitly selected non-free packages, not other unfree software.
       mkPkgs = system: import nixpkgs {
         inherit system;
-        config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "volatility3";
+        config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "volatility3" "vscode" ];
       };
       mkPackages = system: import ./packages { pkgs = mkPkgs system; };
     in {
@@ -45,6 +44,7 @@
           extra-forensics = import ./checks/extra-forensics.nix { inherit pkgs tools; };
           forensic-expansion = import ./checks/forensic-expansion.nix { inherit pkgs tools; };
           plaso = import ./checks/plaso.nix { inherit pkgs tools; };
+          editors = import ./checks/editors.nix { inherit pkgs tools; };
           bundle = self.packages.${system}.default;
         }
       );
