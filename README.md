@@ -1,10 +1,72 @@
 <h1 align="center"><img src="assets/logo.png" width="320" alt="Forenix"></h1>
 
-A declarative Windows digital forensics environment powered by Nix and Home Manager.
+A reproducible Windows digital forensics toolkit for Linux, powered by Nix.
 A companion project to [Malnix](https://github.com/JavelinXIX/malnix), focused on
 offline incident investigation rather than malware execution.
 
 [![Nix CI](https://github.com/JavelinXIX/forenix/actions/workflows/nix-ci.yml/badge.svg)](https://github.com/JavelinXIX/forenix/actions/workflows/nix-ci.yml)
+
+## Quick start (Linux, no Home Manager required)
+
+Install [Nix](https://nixos.org/download/) with `nix-command` and `flakes`
+enabled. **NixOS is optional.** The supported packaging target is
+`x86_64-linux`; Ubuntu is used in CI. Other Linux distributions can use the
+same Nix flake, independently of their native package manager.
+
+| Profile | Contents |
+| --- | --- |
+| `default` / `full` | All established Windows digital forensics tools, desktop launchers and artwork |
+| `cli` | Command-line analysis tools for servers, automation and isolated jobs; tshark and standalone trivium-cli instead of the desktop applications |
+
+~~~sh
+# Install the full toolkit into your Nix profile.
+nix profile install github:JavelinXIX/forenix
+# OR install only the command-line toolkit.
+nix profile install github:JavelinXIX/forenix#cli
+
+# Try it temporarily without installing into your profile.
+nix shell github:JavelinXIX/forenix#cli
+nix shell github:JavelinXIX/forenix#full
+
+# Use an individual command without installing a bundle.
+nix run github:JavelinXIX/forenix#hayabusa -- list-profiles
+~~~
+
+Select one profile; installing both in the same Nix profile may cause
+duplicate executable collisions. Individual packages remain available as
+flake outputs. The full profile provides desktop files, icons, and wallpaper
+at `share/forenix/wallpaper.png` within the profile; it does not change
+your wallpaper or start services. GUI apps need an existing desktop session
+and working graphics drivers; some non-NixOS GPU configurations may need
+additional host-specific setup (such as nixGL).
+
+WSL2 and Nix-enabled Linux containers can use the CLI profile, but kernel,
+FUSE, networking and GUI features depend on the host. Native Windows,
+macOS and ARM are not supported by these profiles. Container images are
+not published; use the CLI profile inside an existing Nix-enabled container.
+
+## Optional NixOS system-wide integration
+
+An existing NixOS flake can import the module (Home Manager is not required):
+
+~~~nix
+# Add to your flake inputs:
+inputs.forenix.url = "github:JavelinXIX/forenix";
+
+# In a NixOS module with access to inputs:
+{
+  imports = [ inputs.forenix.nixosModules.default ];
+  programs.forenix = {
+    enable = true;
+    profile = "full"; # or "cli"
+  };
+}
+~~~
+
+The NixOS module installs only packages system-wide; it does not configure
+privileged services or an analysis VM. To use per-tool toggles and automatic
+wallpaper configuration, use the Home Manager module instead. Do not enable
+both for the same user unless intentionally managing duplicate packages.
 
 ## Wallpaper
 
@@ -28,7 +90,7 @@ automatic wallpaper setting. You can disable the installed image with
 
 ## Tools
 
-Initial platform: `x86_64-linux`. All listed tools are enabled by default.
+Initial platform: `x86_64-linux`. All listed tools are enabled in the full profile and by default in Home Manager.
 
 | Area | Tools | Typical artefacts |
 | --- | --- | --- |
@@ -127,7 +189,7 @@ executable conflicts.
 ## Standalone usage
 
 ~~~sh
-nix shell github:JavelinXIX/forenix
+nix shell github:JavelinXIX/forenix#cli
 nix run github:JavelinXIX/forenix#hayabusa -- list-profiles
 nix run github:JavelinXIX/forenix#chainsaw -- --version
 nix shell github:JavelinXIX/forenix#volatility3 -c vol --help
@@ -337,7 +399,9 @@ packet capture capabilities.
   JSONL, with filters, annotations, timelines and IOC review. The official
   Debian release and matching standalone `trivium-cli` archive are verified
   by SHA-256. The GUI uses GTK 3 and WebKitGTK 4.1 without AppImage/FUSE.
-  Trivium does not modify source files when importing, but its local projects
+  The `#trivium-cli` output is also available independently without the desktop
+  package or WebKitGTK dependency. Trivium does not modify source files when
+  importing, but its local projects
   and exports contain evidence data.
   The CLI supports JSONL requests over stdin and stdout. See the upstream
   [CLI reference](https://github.com/sumeshi/trivium/blob/0.8.0/CLI.md).
@@ -377,10 +441,12 @@ nix build .#checks.x86_64-linux.forensic-expansion
 nix build .#checks.x86_64-linux.plaso
 nix build .#checks.x86_64-linux.editors
 nix build .#checks.x86_64-linux.bundle
+nix build .#checks.x86_64-linux.profiles
+nix eval --impure --json --file checks/nixos.nix
 nix eval --impure --json --file checks/home-manager.nix
 ~~~
 
-The CI evaluates the actual Home Manager module, builds the tools and exercises
+The CI on Ubuntu verifies both optional modules, profile installation and the CLI/full bundles, builds the tools and exercises
 CLI startup, rule availability, Dissect imports, YARA matching, and non-mutating
 Sleuth Kit analysis of a generated NTFS image with an integrity check,
 all EZ tool CLI startup checks, actual MFTECmd parsing of a generated NTFS

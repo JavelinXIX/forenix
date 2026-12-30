@@ -1,5 +1,5 @@
 {
-  description = "Forenix: declarative Windows digital forensics environment for Home Manager";
+  description = "Forenix: reproducible Windows digital forensics toolkit for Linux";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/a70507a5bf7d2cf17e49402ec3da4471a4d2867d";
 
@@ -19,14 +19,16 @@
         let
           pkgs = mkPkgs system;
           tools = mkPackages system;
-        in tools // {
-          default = pkgs.buildEnv {
-            name = "forenix";
-            paths = builtins.attrValues tools;
-            pathsToLink = [ "/bin" "/share/forenix" ];
-          };
-        }
+          trivium-cli = import ./packages/trivium-cli.nix { inherit pkgs; };
+          tshark = pkgs.wireshark.override { withQt = false; };
+        in tools // { inherit trivium-cli tshark; }
+          // import ./profiles { inherit pkgs tools trivium-cli tshark; }
       );
+
+      nixosModules.default = import ./modules/nixos.nix {
+        inherit systems;
+        packages = self.packages;
+      };
 
       homeManagerModules.default = import ./modules/home-manager.nix {
         inherit systems catalog mkPackages;
@@ -45,7 +47,11 @@
           forensic-expansion = import ./checks/forensic-expansion.nix { inherit pkgs tools; };
           plaso = import ./checks/plaso.nix { inherit pkgs tools; };
           editors = import ./checks/editors.nix { inherit pkgs tools; };
-          bundle = self.packages.${system}.default;
+          bundle = self.packages.${system}.full;
+          profiles = import ./checks/profiles.nix {
+            inherit pkgs;
+            inherit (self.packages.${system}) full cli;
+          };
         }
       );
 

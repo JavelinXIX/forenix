@@ -24,6 +24,7 @@ jobs:
             experimental-features = nix-command flakes
       - run: nix flake check --no-build --no-update-lock-file --show-trace
       - run: nix eval --impure --json --show-trace --file checks/home-manager.nix
+      - run: nix eval --impure --json --show-trace --file checks/nixos.nix
 
   integration:
     name: Build and test (${{ matrix.check }})
@@ -42,3 +43,26 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       - run: nix build ".#checks.x86_64-linux.${{ matrix.check }}" --no-update-lock-file --print-build-logs --show-trace
+
+  profiles:
+    name: Install CLI and full profiles on Ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix build .#checks.x86_64-linux.profiles --no-update-lock-file --print-build-logs --show-trace
+      - name: Install both profiles independently
+        run: |
+          nix profile install --profile "$RUNNER_TEMP/forenix-cli" .#cli
+          nix profile install --profile "$RUNNER_TEMP/forenix-full" .#full
+          "$RUNNER_TEMP/forenix-cli/bin/yara" --version
+          "$RUNNER_TEMP/forenix-full/bin/yara" --version
+          test -f "$RUNNER_TEMP/forenix-full/share/forenix/wallpaper.png"
+      - name: Enter an ephemeral CLI shell
+        run: nix shell .#cli --command hayabusa list-profiles
