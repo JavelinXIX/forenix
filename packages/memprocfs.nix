@@ -2,7 +2,7 @@
 let
   version = "5.19.8";
   binary = pkgs.fetchurl {
-    url = "https://github.com/ufrisk/MemProcFS/releases/download/v5.19/MemProcFS_files_and_binaries_v5.19.8-linux_x64-20261227.tar.gz";
+    url = "https://github.com/ufrisk/MemProcFS/releases/download/v5_archive/MemProcFS_files_and_binaries_v5.19.8-linux_x64-20261227.tar.gz";
     sha256 = "351b8de1cf96fc816a038a337a8220ffcdf4789677b4da50d40aa5a73545e4e2";
   };
 in

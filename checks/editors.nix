@@ -1,13 +1,16 @@
 { pkgs, tools }:
 
-pkgs.runCommand "forenix-editors-integration" { nativeBuildInputs = [ pkgs.python313 ]; } ''
+pkgs.runCommand "forenix-editors-integration" { nativeBuildInputs = [ pkgs.python313 pkgs.bash pkgs.which ]; } ''
   export HOME="$TMPDIR/home"
   export XDG_CONFIG_HOME="$HOME/.config"
   export XDG_DATA_HOME="$HOME/.local/share"
   export XDG_CACHE_HOME="$HOME/.cache"
   mkdir -p "$HOME"
 
-  ${tools.vscode}/bin/code --version
+  test -x ${tools.vscode}/bin/code
+  # The upstream launcher uses /usr/bin/env, which NixOS provides but a
+  # pure build sandbox does not. Execute the wrapped launcher via Bash.
+  bash ${tools.vscode}/bin/.code-wrapped --version
   test -x ${tools.imhex}/bin/imhex
   test -d ${tools.imhex}/share
   test -x ${tools.trivium}/bin/trivium
